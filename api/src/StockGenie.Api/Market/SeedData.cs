@@ -14,6 +14,10 @@ public sealed record SeedStock(
         new(Code, Market, Currency, StartPrice, Volatility, MarketBeta, BaseVolume);
 }
 
+public sealed record SeedNews(string Title, string Summary, DateOnly PublishedOn, string? StockCode = null);
+
+public sealed record SeedSentiment(IReadOnlyList<string> Good, IReadOnlyList<string> Bad);
+
 /// <summary>The files in the <c>seed</c> folder.</summary>
 public sealed class SeedData(string directory)
 {
@@ -24,9 +28,11 @@ public sealed class SeedData(string directory)
         Converters = { new JsonStringEnumConverter() },
     };
 
-    private readonly Lazy<IReadOnlyList<SeedStock>> _stocks = new(() => Read<SeedStock>(directory, "stocks.json"));
+    private readonly Lazy<IReadOnlyList<SeedStock>> _stocks = new(() => Read<List<SeedStock>>(directory, "stocks.json"));
 
     public IReadOnlyList<SeedStock> Stocks => _stocks.Value;
+
+    public SeedSentiment ReadSentiment() => Read<SeedSentiment>(directory, "sentiment.json");
 
     /// <summary>Adds what is missing; running it again changes nothing.</summary>
     public async Task LoadAsync(Db db, CancellationToken cancel = default)
@@ -45,11 +51,23 @@ public sealed class SeedData(string directory)
             Revenue = s.Revenue,
         }));
         await db.SaveChangesAsync(cancel);
+
+        var ids = await db.Stocks.Where(s => s.IsVirtual).ToDictionaryAsync(s => s.Code, s => s.Id, cancel);
+        var titles = await db.News.Select(n => n.Title).ToHashSetAsync(cancel);
+        var news = Read<List<SeedNews>>(directory, "news.json");
+        db.News.AddRange(news.Where(n => !titles.Contains(n.Title)).Select(n => new NewsArticle
+        {
+            Title = n.Title,
+            Summary = n.Summary,
+            PublishedOn = n.PublishedOn,
+            StockId = n.StockCode is null ? null : ids[n.StockCode],
+        }));
+        await db.SaveChangesAsync(cancel);
     }
 
-    private static List<T> Read<T>(string directory, string file)
+    private static T Read<T>(string directory, string file)
     {
         using var stream = File.OpenRead(Path.Combine(directory, file));
-        return JsonSerializer.Deserialize<List<T>>(stream, Json)!;
+        return JsonSerializer.Deserialize<T>(stream, Json)!;
     }
 }

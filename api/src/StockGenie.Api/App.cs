@@ -5,6 +5,7 @@ using StockGenie.Api.Data;
 using StockGenie.Api.Http;
 using StockGenie.Api.Jobs;
 using StockGenie.Api.Market;
+using StockGenie.Api.News;
 using StockGenie.Api.Stocks;
 
 namespace StockGenie.Api;
@@ -26,6 +27,11 @@ public static class App
         services.AddDbContext<Db>(options => options.UseNpgsql(config.DatabaseConnection));
         services.AddSingleton(new SeedData(config.SeedDir));
         services.AddScoped<DailyJob>();
+        services.AddSingleton(provider =>
+        {
+            var words = provider.GetRequiredService<SeedData>().ReadSentiment();
+            return new Sentiment(words.Good, words.Bad);
+        });
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
         services.ConfigureHttpJsonOptions(options => ConfigureJson(options.SerializerOptions));
 
@@ -35,6 +41,7 @@ public static class App
         app.UseErrorResponses();
         app.MapGet("/health", () => new HealthResponse("ok"));
         app.MapStocks();
+        app.MapNews();
         return app;
     }
 
