@@ -1,9 +1,22 @@
 # stock-genie
 
 종목별로 다음 거래일의 종가를 예측하고, 뉴스를 호재와 악재로 나누고, 내 포트폴리오의 수익률과 비중을 계산하는 서비스입니다.
-2020년에 만든 팀 프로젝트 "스톡지니"를 C#(ASP.NET Core, ML.NET)과 SvelteKit으로 다시 만들고 있습니다.
+2020년에 만든 팀 프로젝트 "스톡지니"를 C#(ASP.NET Core, ML.NET)과 SvelteKit으로 다시 만들었습니다.
 
-API는 `api/`에, 화면은 `web/`에 있습니다. 화면은 만드는 중이고 지금은 로그인 없이 보는 곳까지 있습니다.
+API는 `api/`에, 화면은 `web/`에 있습니다.
+
+![종목 상세 화면. 파란 손글씨로 적은 예측과 빨간 동그라미, 빗금으로 매긴 채점](docs/screenshots/stock.png)
+
+화면은 채점된 시험지를 본떴습니다. 예측은 파란 볼펜으로 적은 답이고, 실제 종가는 인쇄된 글씨이며, 방향을 맞혔는지는 빨간 색연필로 매깁니다.
+
+<details>
+<summary>뉴스와 포트폴리오 화면</summary>
+
+![뉴스 검색 화면. 호재와 악재의 비율, 형광펜으로 칠한 근거 낱말](docs/screenshots/news.png)
+
+![포트폴리오 화면. 평가 금액, 통화별과 상품별 비중, 평가 금액 그래프, 담은 종목](docs/screenshots/portfolio.png)
+
+</details>
 
 - 기본으로 보이는 종목, 시세, 환율, 뉴스는 모두 지어낸 것입니다. 실제 회사와 관계가 없습니다.
 - 예측 옆에는 "다음 날도 오늘과 같다"고 본 단순 예측의 오차를 함께 보입니다. 가상 시세는 무작위라서 단순 예측을 이기지 못하는 것이 정상입니다.
@@ -71,9 +84,18 @@ cd web && npm ci
 npm run lint && npm run check && npm test && npm run check:api && npm run build
 ```
 
+흐름 검사는 전체를 띄워 놓고 브라우저로 돌립니다. 검사할 때마다 새 계정이 로컬 DB에 남습니다.
+
+```
+docker compose up -d --build --wait
+cd web && npx playwright install chromium && npm run e2e
+```
+
 화면만 고치면서 볼 때는 `docker compose up -d --wait api`로 나머지를 띄우고 `web/`에서 `API_URL=http://localhost:8080 npm run dev`를 씁니다.
 
 ## 코드 읽는 순서
+
+### API
 
 C#과 ASP.NET Core를 처음 읽는다면 아래 순서가 편합니다.
 경로는 `api/src/StockGenie.Api/` 기준입니다.
@@ -93,6 +115,22 @@ C#과 ASP.NET Core를 처음 읽는다면 아래 순서가 편합니다.
 | 11 | `Portfolios/` | `Valuation.cs`의 계산을 먼저 읽고 `PriceBook.cs`, `PortfolioRoutes.cs` 순서로 봅니다. |
 | 12 | `Import/` | CSV를 읽고 검사해 한 번에 넣는 과정 |
 | 13 | `api/tests/StockGenie.Tests/TestApp.cs` | 테스트가 서버를 띄우는 방법. 이어서 `AuthTests.cs`를 읽으면 사용 예가 보입니다. |
+
+### 화면
+
+SvelteKit을 처음 읽는다면 아래 순서가 편합니다.
+경로는 `web/src/` 기준입니다. `routes/` 아래의 폴더가 곧 주소이고, `+page.server.ts`는 서버에서, `+page.svelte`는 서버와 브라우저 양쪽에서 돕니다.
+
+| 순서 | 파일 | 볼 것 |
+| --- | --- | --- |
+| 1 | `routes/stocks/+page.server.ts`, `routes/stocks/+page.svelte` | 화면 하나의 기본 모양. `load`가 가져온 값을 화면이 `data`로 받습니다. |
+| 2 | `lib/server/api.ts` | API를 부르는 곳. `schema.d.ts`는 API 명세에서 도구가 만든 타입입니다. |
+| 3 | `routes/+layout.svelte`, `app.css` | 모든 화면을 감싸는 틀, 색과 글자 |
+| 4 | `routes/stocks/[code]/+page.svelte`, `lib/components/` | 주소에 값이 들어가는 화면. `Answer`, `Marks`, `Score`가 시험지 모양을 그리고 `LineChart`가 그래프를 그립니다. |
+| 5 | `routes/news/`, `lib/highlight.ts` | 주소의 검색어로 찾고 근거 낱말에 형광펜을 칠하는 방법 |
+| 6 | `lib/server/session.ts`, `lib/server/account.ts`, `lib/server/next.ts` | 로그인 쿠키, 로그인하러 갔다가 보던 화면으로 돌아오는 과정 |
+| 7 | `routes/portfolios/[id]/` | 폼 액션. 바꾸는 일은 모두 폼으로 보내므로 스크립트가 없어도 동작합니다. |
+| 8 | `web/e2e/` | 브라우저로 처음부터 끝까지 따라가는 검사 |
 
 ## 원본 프로젝트
 
