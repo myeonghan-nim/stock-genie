@@ -20,6 +20,7 @@ public static class App
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls($"http://*:{config.Port}");
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
         // Failures reach our own error log as exceptions; these also log harmless probes and taken usernames as errors.
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None);

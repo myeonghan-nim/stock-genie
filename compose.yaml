@@ -17,5 +17,25 @@ services:
       timeout: 3s
       retries: 30
 
+  api:
+    build: ./api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Without the last part the driver looks for a Kerberos library that the image does not have, and says so in the log.
+      DATABASE_CONNECTION: Host=db;Username=stockgenie;Password=stockgenie;Database=stockgenie;GSS Encryption Mode=Disable
+      JWT_SECRET: ${JWT_SECRET:-local-example-secret-change-me-0123456789}
+    # seed is idempotent, so every start can run it before serving.
+    entrypoint: ["sh", "-c", "/app/StockGenie.Api seed && exec /app/StockGenie.Api serve"]
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    healthcheck:
+      # The image has neither curl nor wget.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
 volumes:
   db-data:
