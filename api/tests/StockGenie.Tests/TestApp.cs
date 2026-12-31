@@ -34,7 +34,7 @@ public sealed class TestApp : IAsyncDisposable
 
     public static async Task<TestApp> StartAsync(string connection)
     {
-        var time = new FakeTimeProvider(Now);
+        var time = new FakeTimeProvider(Now.ToUniversalTime());
         var config = new AppConfig(connection, Secret, 0, Path.Combine(AppContext.BaseDirectory, "seed"));
         var server = App.Create(config, time, builder =>
         {
@@ -62,6 +62,14 @@ public sealed class TestApp : IAsyncDisposable
 
     public Task<(HttpStatusCode Status, JsonElement Body)> GetAsync(string path, string? token = null) =>
         SendAsync(HttpMethod.Get, path, token: token);
+
+    /// <returns>The new user's token.</returns>
+    public async Task<string> SignUpAsync(string username = "tester")
+    {
+        var (status, body) = await SendAsync(HttpMethod.Post, "/auth/signup", new { username, password = "password-1" });
+        Assert.Equal(HttpStatusCode.OK, status);
+        return body.Text("token");
+    }
 
     public async ValueTask DisposeAsync()
     {

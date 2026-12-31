@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using StockGenie.Api.Auth;
 using StockGenie.Api.Data;
 using StockGenie.Api.Http;
 using StockGenie.Api.Jobs;
@@ -18,13 +19,20 @@ public static class App
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls($"http://*:{config.Port}");
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
-        // Failed commands reach our own error log as exceptions; this one also logs harmless probes as errors.
+        // Failures reach our own error log as exceptions; these also log harmless probes and taken usernames as errors.
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None);
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Update", LogLevel.None);
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 64 * 1024);
 
+        time ??= TimeProvider.System;
         var services = builder.Services;
         services.AddSingleton(config);
-        services.AddSingleton(time ?? TimeProvider.System);
+        services.AddSingleton(time);
         services.AddDbContext<Db>(options => options.UseNpgsql(config.DatabaseConnection));
+        services.AddSingleton<Passwords>();
+        services.AddSingleton<LoginLimiter>();
+        services.AddSingleton<Tokens>();
+        Tokens.AddTo(services, config, time);
         services.AddSingleton(new SeedData(config.SeedDir));
         services.AddScoped<DailyJob>();
         services.AddSingleton(provider =>
@@ -39,7 +47,10 @@ public static class App
         var app = builder.Build();
 
         app.UseErrorResponses();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapGet("/health", () => new HealthResponse("ok"));
+        app.MapAuth();
         app.MapStocks();
         app.MapNews();
         return app;
