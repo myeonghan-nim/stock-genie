@@ -39,4 +39,17 @@ public sealed class SkeletonTests(TestDatabases databases)
 
         Assert.Throws<ConfigException>(() => AppConfig.FromEnvironment(Read, needsSecret: false));
     }
+
+    [Fact]
+    public async Task Serve_without_a_secret_stops_with_an_error()
+    {
+        Environment.SetEnvironmentVariable("DATABASE_CONNECTION", "Host=unused");
+        Environment.SetEnvironmentVariable("JWT_SECRET", null);
+
+        // Limited, because a server that does start would run forever.
+        var code = await Task.Run(() => typeof(App).Assembly.EntryPoint!.Invoke(null, [new[] { "serve" }]), TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, code);
+    }
 }

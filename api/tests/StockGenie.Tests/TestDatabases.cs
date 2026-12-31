@@ -55,6 +55,13 @@ public sealed class TestDatabases : IAsyncLifetime
             .RunAsync(TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Makes the last step of the daily job and of an import fail, after the prices are written.</summary>
+    public static async Task RefusePredictionsAsync(string connection)
+    {
+        await using var db = Open(connection);
+        await db.Database.ExecuteSqlAsync($"ALTER TABLE predictions ADD CONSTRAINT refused CHECK (false) NOT VALID");
+    }
+
     private async Task<string> TemplateAsync(string name, Func<string, Task> fill)
     {
         var database = $"{_prefix}_{name}";

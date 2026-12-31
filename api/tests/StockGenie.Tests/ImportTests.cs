@@ -87,6 +87,35 @@ public sealed class ImportTests(TestDatabases databases) : IDisposable
         Assert.False(await db.Stocks.AnyAsync(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task An_import_that_fails_at_the_end_leaves_nothing_behind()
+    {
+        var connection = await databases.CreateEmptyAsync();
+        await TestDatabases.RefusePredictionsAsync(connection);
+        WriteTwoStocks();
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => ImportAsync(connection));
+
+        await using var db = TestDatabases.Open(connection);
+        Assert.False(await db.Stocks.AnyAsync(TestContext.Current.CancellationToken));
+        Assert.False(await db.Prices.AnyAsync(TestContext.Current.CancellationToken));
+        Assert.False(await db.FxRates.AnyAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Virtual_stocks_do_not_influence_the_predictions_of_imported_ones()
+    {
+        var (alone, together) = (await databases.CreateEmptyAsync(), await databases.CreateSeededAsync());
+        WriteTwoStocks();
+
+        await ImportAsync(alone);
+        await ImportAsync(together);
+
+        var predictions = await PredictionsAsync(alone, false);
+        Assert.Equal(122, predictions.Count);
+        Assert.Equal(predictions, await PredictionsAsync(together, false));
+    }
+
     private static readonly (string Stocks, string Prices, string Message)[] WrongFiles =
     [
         (StockHeader + "GR01,이름,실제,KRW,,,,\n", OnePrice, "stocks.csv 2번째 줄: 가상 종목이 쓰는 코드"),

@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using StockGenie.Api.Data;
 using StockGenie.Api.Jobs;
 using StockGenie.Api.Market;
@@ -50,6 +53,51 @@ public sealed class DailyJobTests(TestDatabases databases)
 
         await using var db = TestDatabases.Open(connection);
         Assert.Equal(30 * 7, await db.Prices.CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Two_seeds_at_the_same_time_do_not_collide()
+    {
+        var connection = await databases.CreateEmptyAsync();
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => TestDatabases.SeedAsync(connection)));
+
+        await using var db = TestDatabases.Open(connection);
+        Assert.Equal(30, await db.Stocks.CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_run_that_fails_leaves_nothing_behind()
+    {
+        var connection = await databases.CreateSeededAsync();
+        var before = await SnapshotAsync(connection);
+        await TestDatabases.RefusePredictionsAsync(connection);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => TestDatabases.RunJobAsync(connection, TestApp.Now.AddDays(1)));
+
+        Assert.Equal(before, await SnapshotAsync(connection));
+    }
+
+    [Fact]
+    public async Task The_worker_goes_on_after_a_run_that_fails()
+    {
+        var runs = 0;
+        await using var services = new ServiceCollection()
+            .AddScoped<DailyJob>(_ => throw new InvalidOperationException($"Run {++runs}"))
+            .BuildServiceProvider();
+        var time = new FakeTimeProvider(TestApp.Now);
+        using var worker = new DailyWorker(
+            services.GetRequiredService<IServiceScopeFactory>(), time, NullLogger<DailyWorker>.Instance);
+
+        await worker.StartAsync(TestContext.Current.CancellationToken);
+        for (var i = 0; i < 500 && Volatile.Read(ref runs) < 3; i++)
+        {
+            time.Advance(TimeSpan.FromHours(1));
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+        await worker.StopAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(runs >= 3, $"Only {runs} runs");
     }
 
     [Fact]
