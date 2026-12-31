@@ -1,0 +1,13 @@
+.env
+.superpowers/
+bin/
+obj/
+node_modules/
+.idea/
+.vs/
+
+# Real price files each person puts in; their terms forbid redistribution.
+api/import/
+
+# Claude Code
+.claude/settings.local.json
