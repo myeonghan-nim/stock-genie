@@ -4,11 +4,12 @@
   import type { LayoutProps } from './$types'
   import '../app.css'
 
-  let { children }: LayoutProps = $props()
+  let { data, children }: LayoutProps = $props()
 
   const links = [
     { path: resolve('/stocks'), label: '종목' },
     { path: resolve('/news'), label: '뉴스' },
+    { path: resolve('/portfolios'), label: '포트폴리오' },
   ]
 </script>
 
@@ -20,6 +21,14 @@
       <a href={path} aria-current={page.url.pathname.startsWith(path) ? 'true' : undefined}>{label}</a>
     {/each}
   </nav>
+  {#if data.username}
+    <form class="account" method="POST" action={resolve('/logout')}>
+      <span>{data.username}</span>
+      <button class="plain">로그아웃</button>
+    </form>
+  {:else}
+    <a class="account" href={resolve('/login')}>로그인</a>
+  {/if}
 </header>
 
 <main id="content" tabindex="-1">{@render children()}</main>
@@ -43,8 +52,9 @@
 
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 2rem;
+    gap: 0.5rem 2rem;
     padding-block: 1.25rem;
     border-bottom: 3px solid var(--print);
   }
@@ -71,6 +81,10 @@
     text-decoration: underline;
     text-decoration-thickness: 3px;
     text-underline-offset: 0.35em;
+  }
+
+  .account {
+    margin-left: auto;
   }
 
   main {

@@ -97,6 +97,11 @@ select {
   background: #fff;
 }
 
+/* Browsers ignore the line height here, which leaves it lower than the fields next to it. */
+select {
+  min-height: 2.875rem;
+}
+
 button {
   padding: 0.55rem 1.1rem;
   border: 1.5px solid var(--print);
@@ -109,6 +114,39 @@ button {
 
 button:hover {
   background: #000;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* A button that reads as a link, for steps back and for removing. */
+button.plain {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 700;
+}
+
+.field > * {
+  font-weight: 400;
+}
+
+.failure {
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--print);
+  background: #fff;
+  font-weight: 700;
 }
 
 .note {

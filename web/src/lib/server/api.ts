@@ -7,21 +7,28 @@ export type Schemas = components['schemas']
 
 export const api = createClient<paths>({ baseUrl: API_URL })
 
-type Answer<T> = { data?: T; error?: Schemas['ErrorResponse']; response: Response }
+export type Answer<T> = { data?: T; error?: Schemas['ErrorResponse']; response: Response }
+
+export const UNREACHABLE = '시세를 주는 서버에 연결할 수 없습니다. 잠시 뒤 다시 열어 주세요.'
+
+/** What the API said about a refusal. A server in front of its code may refuse without a body. */
+export const reason = (answer: Answer<unknown>) => answer.error?.error?.message ?? '서버가 요청을 받지 않았습니다.'
 
 /** Waits for the API and turns a server that cannot be reached into an error page that says so. */
-export async function ask<T>(answer: Promise<Answer<T>>): Promise<Answer<T>> {
+async function ask<T>(answer: Promise<Answer<T>>): Promise<Answer<T>> {
   try {
     return await answer
   } catch (cause) {
+    // fetch reports a failed connection as a TypeError; a redirect passes through here too.
+    if (!(cause instanceof TypeError)) throw cause
     console.error('API request failed', cause)
-    error(503, '시세를 주는 서버에 연결할 수 없습니다. 잠시 뒤 다시 열어 주세요.')
+    error(503, UNREACHABLE)
   }
 }
 
 /** For pages that cannot be shown without the answer: a refusal becomes the error page. */
 export async function read<T>(answer: Promise<Answer<T>>): Promise<T> {
-  const { data, error: refusal, response } = await ask(answer)
-  if (refusal) error(response.status, refusal.error.message)
-  return data as T
+  const settled = await ask(answer)
+  if (!settled.response.ok) error(settled.response.status, reason(settled))
+  return settled.data as T
 }
