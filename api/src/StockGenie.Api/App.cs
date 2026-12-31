@@ -45,6 +45,7 @@ public static class App
         });
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
         services.ConfigureHttpJsonOptions(options => ConfigureJson(options.SerializerOptions));
+        OpenApi.AddTo(services);
 
         customize?.Invoke(builder);
         var app = builder.Build();
@@ -52,11 +53,13 @@ public static class App
         app.UseErrorResponses();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapGet("/health", () => new HealthResponse("ok"));
+        // Tagged, or the document would name the program that runs it, which differs in tests.
+        app.MapGet("/health", () => new HealthResponse("ok")).WithTags("Health");
         app.MapAuth();
         app.MapStocks();
         app.MapNews();
         app.MapPortfolios();
+        app.MapOpenApiDocument();
         return app;
     }
 

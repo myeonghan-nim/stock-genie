@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- So that "dotnet run" reads and writes paths such as openapi.json and import/ in api/. -->
+    <RunWorkingDirectory>$(MSBuildThisFileDirectory)../../</RunWorkingDirectory>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
