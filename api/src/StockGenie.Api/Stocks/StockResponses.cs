@@ -16,9 +16,11 @@ public sealed record ScoreResponse(int Count, decimal ErrorRate, decimal NaiveEr
 public sealed record StockListResponse(
     string Market, Currency Currency, bool IsVirtual, ScoreResponse? Score, IReadOnlyList<StockRow> Stocks);
 
+/// <param name="RecentHits">Whether the last ten predicted directions were right, oldest first; null when the price did not move.</param>
 public sealed record StockRow(
     string Code, string Name, DateOnly Date, decimal Open, decimal Close,
-    decimal? PreviousClose, decimal? ChangeRate, decimal? PredictedClose, Direction? Direction);
+    decimal? PreviousClose, decimal? ChangeRate, decimal? PredictedClose, Direction? Direction,
+    IReadOnlyList<bool?> RecentHits);
 
 /// <param name="AverageVolume">Per day, over the last three months.</param>
 public sealed record StockDetail(
@@ -30,4 +32,5 @@ public sealed record StockDetail(
     decimal? SharesOutstanding, decimal? MarketCap, decimal? Eps, decimal? Per, decimal? DividendYield, decimal? Revenue);
 
 /// <param name="Predicted">What was predicted for this day on the trading day before it.</param>
-public sealed record ChartPoint(DateOnly Date, decimal? Actual, decimal? Predicted);
+/// <param name="Hit">Whether the direction was right; null without a prediction or when the price did not move.</param>
+public sealed record ChartPoint(DateOnly Date, decimal? Actual, decimal? Predicted, bool? Hit);

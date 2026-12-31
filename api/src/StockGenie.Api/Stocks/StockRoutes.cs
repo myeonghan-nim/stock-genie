@@ -9,6 +9,7 @@ namespace StockGenie.Api.Stocks;
 public static class StockRoutes
 {
     private const int ScoredDays = 60;
+    private const int RecentHits = 10;
 
     public static void MapStocks(this IEndpointRouteBuilder routes)
     {
@@ -80,12 +81,14 @@ public static class StockRoutes
     {
         var stock = await FindAsync(db, code, ScoredDays + 1, cancel);
         var points = stock.Bars
-            .Select((bar, i) => new ChartPoint(bar.Date, bar.Close, i == 0 ? null : stock.PredictionFrom(stock.Bars[i - 1].Date)))
+            .Select((bar, i) => i > 0 && stock.ScoredDay(stock.Bars[i - 1], bar) is { } day
+                ? new ChartPoint(bar.Date, bar.Close, day.Predicted, day.Hit)
+                : new ChartPoint(bar.Date, bar.Close, null, null))
             .TakeLast(ScoredDays)
             .ToList();
         var last = stock.Bars[^1].Date;
         if (stock.PredictionFrom(last) is { } open)
-            points.Add(new ChartPoint(TradingDays.Next(last), null, open));
+            points.Add(new ChartPoint(TradingDays.Next(last), null, open, null));
         return points;
     }
 
@@ -123,11 +126,11 @@ public static class StockRoutes
         public decimal? PredictionFrom(DateOnly baseDate) =>
             Predictions.TryGetValue(baseDate, out var close) ? close : null;
 
-        public IEnumerable<ScoredDay> ScoredDays() =>
-            from pair in Bars.Zip(Bars.Skip(1))
-            let predicted = PredictionFrom(pair.First.Date)
-            where predicted is not null
-            select new ScoredDay(pair.First.Close, predicted.Value, pair.Second.Close);
+        /// <returns>Null when nothing was predicted from <paramref name="before"/>.</returns>
+        public ScoredDay? ScoredDay(Bar before, Bar bar) =>
+            PredictionFrom(before.Date) is { } predicted ? new ScoredDay(before.Close, predicted, bar.Close) : null;
+
+        public IEnumerable<ScoredDay> ScoredDays() => Bars.Zip(Bars.Skip(1), ScoredDay).OfType<ScoredDay>();
 
         public StockRow ToRow()
         {
@@ -137,7 +140,8 @@ public static class StockRoutes
             return new StockRow(
                 Stock.Code, Stock.Name, latest.Date, latest.Open, latest.Close,
                 previous, previous is { } from ? Figures.Change(from, latest.Close) : null,
-                predicted, predicted is { } to ? DirectionOf(latest.Close, to) : null);
+                predicted, predicted is { } to ? DirectionOf(latest.Close, to) : null,
+                [.. ScoredDays().Select(day => day.Hit).TakeLast(RecentHits)]);
         }
 
         private static Direction DirectionOf(decimal from, decimal to) =>

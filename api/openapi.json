@@ -732,7 +732,8 @@
         "required": [
           "date",
           "actual",
-          "predicted"
+          "predicted",
+          "hit"
         ],
         "type": "object",
         "properties": {
@@ -753,6 +754,12 @@
               "number"
             ],
             "format": "double"
+          },
+          "hit": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -1542,7 +1549,8 @@
           "previous_close",
           "change_rate",
           "predicted_close",
-          "direction"
+          "direction",
+          "recent_hits"
         ],
         "type": "object",
         "properties": {
@@ -1594,6 +1602,15 @@
                 "$ref": "#/components/schemas/Direction"
               }
             ]
+          },
+          "recent_hits": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            }
           }
         }
       },

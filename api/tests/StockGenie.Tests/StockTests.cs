@@ -177,4 +177,39 @@ public sealed class StockTests(TestDatabases databases)
 
         Assert.Equal([28m, 29m, 30m], points.Select(p => p.Number("actual")));
     }
+
+    [Fact]
+    public async Task Each_day_tells_whether_the_direction_was_right()
+    {
+        await using var app = await TestApp.StartAsync(await databases.CreateEmptyAsync());
+        await using (var db = app.OpenDb())
+        {
+            var stock = new Stock { Code = "HIT", Name = "채점", Market = "시장", Currency = Currency.KRW, IsVirtual = false };
+            // Up, up, unchanged, down. Predicted: up, down, up, nothing.
+            stock.Prices.AddRange(new[] { 100, 110, 120, 120, 90 }.Select((close, i) => new Price
+            {
+                Date = new(2026, 12, 21 + i),
+                Open = close,
+                High = close,
+                Low = close,
+                Close = close,
+                Volume = 1,
+            }));
+            stock.Predictions.AddRange(new[] { 101, 109, 121 }.Select((close, i) => new Prediction
+            {
+                StockId = 0,
+                BaseDate = new(2026, 12, 21 + i),
+                PredictedClose = close,
+                TrainedUntil = new(2026, 12, 18),
+            }));
+            db.Stocks.Add(stock);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var points = (await app.GetAsync("/stocks/HIT/chart")).Body.EnumerateArray().ToList();
+        var row = (await app.GetAsync("/stocks?market=시장")).Body.GetProperty("stocks")[0];
+
+        Assert.Equal(["null", "true", "false", "null", "null"], points.Select(p => p.GetProperty("hit").GetRawText()));
+        Assert.Equal("[true,false,null]", row.GetProperty("recent_hits").GetRawText());
+    }
 }
