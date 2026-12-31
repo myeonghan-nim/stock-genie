@@ -115,6 +115,31 @@ public sealed class AuthTests(TestDatabases databases)
         (await app.GetAsync("/me", token)).IsError(401, "unauthorized");
     }
 
+    [Fact]
+    public async Task An_old_token_does_not_open_the_account_that_got_its_number_in_a_new_database()
+    {
+        string old;
+        await using (var before = await StartAsync())
+            old = await before.SignUpAsync("first");
+
+        await using var app = await StartAsync();
+        app.Time.Advance(TimeSpan.FromSeconds(1));
+        var token = await app.SignUpAsync("second");
+
+        Assert.Equal("second", (await app.GetAsync("/me", token)).Body.Text("username"));
+        (await app.GetAsync("/me", old)).IsError(401, "unauthorized");
+    }
+
+    [Fact]
+    public async Task Logging_in_correctly_many_times_never_closes_the_name()
+    {
+        await using var app = await StartAsync();
+        await app.SignUpAsync();
+
+        for (var i = 0; i < 8; i++)
+            Assert.Equal(HttpStatusCode.OK, (await LogInAsync(app, "tester", "password-1")).Status);
+    }
+
     private async Task<TestApp> StartAsync() => await TestApp.StartAsync(await databases.CreateEmptyAsync());
 
     private static Task<(HttpStatusCode Status, JsonElement Body)> LogInAsync(TestApp app, string username, string password) =>

@@ -13,17 +13,30 @@ public sealed class Tokens(AppConfig config, TimeProvider time)
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(12);
     private static readonly JsonWebTokenHandler Handler = new() { SetDefaultTimesOnTokenCreation = false };
 
-    public string Create(int userId)
+    /// <summary>
+    /// When the account was made. A new database hands out the same user numbers again,
+    /// so the number alone could open the account of someone who signed up later.
+    /// </summary>
+    private const string AccountMadeAt = "account_made_at";
+
+    public string Create(User user)
     {
         var now = time.GetUtcNow().UtcDateTime;
         return Handler.CreateToken(new SecurityTokenDescriptor
         {
-            Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, userId.ToString())]),
+            Subject = new ClaimsIdentity(
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+                new Claim(AccountMadeAt, Stamp(user.CreatedAt)),
+            ]),
             IssuedAt = now,
             Expires = now + Lifetime,
             SigningCredentials = new SigningCredentials(Key(config), SecurityAlgorithms.HmacSha256),
         });
     }
+
+    // PostgreSQL keeps microseconds; a time that has not been stored yet is finer than that.
+    private static string Stamp(DateTimeOffset time) => (time.UtcTicks / TimeSpan.TicksPerMicrosecond).ToString();
 
     private static SymmetricSecurityKey Key(AppConfig config) => new(Encoding.UTF8.GetBytes(config.JwtSecret));
 
@@ -43,12 +56,13 @@ public sealed class Tokens(AppConfig config, TimeProvider time)
             };
             options.Events = new JwtBearerEvents
             {
-                // A token outlives its user when the database is made anew.
                 OnTokenValidated = async context =>
                 {
                     var db = context.HttpContext.RequestServices.GetRequiredService<Db>();
                     var id = context.Principal!.UserId();
-                    if (!await db.Users.AnyAsync(u => u.Id == id, context.HttpContext.RequestAborted))
+                    var madeAt = await db.Users.Where(u => u.Id == id).Select(u => (DateTimeOffset?)u.CreatedAt)
+                        .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                    if (madeAt is null || Stamp(madeAt.Value) != context.Principal!.FindFirstValue(AccountMadeAt))
                         context.Fail("Unknown user.");
                 },
             };

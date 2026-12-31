@@ -41,14 +41,14 @@ public static partial class AuthRoutes
         {
             throw ApiException.Conflict("이미 있는 아이디입니다.");
         }
-        return new TokenResponse(tokens.Create(user.Id));
+        return new TokenResponse(tokens.Create(user));
     }
 
     private static async Task<TokenResponse> LogInAsync(
         Credentials body, Db db, Passwords passwords, Tokens tokens, LoginLimiter limiter, CancellationToken cancel)
     {
         var username = body.Username.ToLowerInvariant();
-        // Checked first so that made-up names cannot fill the limiter's memory or reach the database.
+        // Checked first so that text of any length cannot fill the limiter's memory.
         if (!UsernamePattern().IsMatch(username))
             throw WrongCredentials();
         if (!limiter.TryBegin(username))
@@ -59,7 +59,7 @@ public static partial class AuthRoutes
             throw WrongCredentials();
 
         limiter.Succeeded(username);
-        return new TokenResponse(tokens.Create(user!.Id));
+        return new TokenResponse(tokens.Create(user!));
     }
 
     private static ApiException WrongCredentials() => ApiException.Unauthorized("아이디나 비밀번호가 맞지 않습니다.");
