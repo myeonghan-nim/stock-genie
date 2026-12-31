@@ -5,6 +5,7 @@ using StockGenie.Api.Data;
 using StockGenie.Api.Http;
 using StockGenie.Api.Jobs;
 using StockGenie.Api.Market;
+using StockGenie.Api.Stocks;
 
 namespace StockGenie.Api;
 
@@ -16,6 +17,8 @@ public static class App
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls($"http://*:{config.Port}");
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+        // Failed commands reach our own error log as exceptions; this one also logs harmless probes as errors.
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None);
 
         var services = builder.Services;
         services.AddSingleton(config);
@@ -31,6 +34,7 @@ public static class App
 
         app.UseErrorResponses();
         app.MapGet("/health", () => new HealthResponse("ok"));
+        app.MapStocks();
         return app;
     }
 

@@ -78,3 +78,10 @@ public static class ResponseAssertions
         Assert.NotEmpty(response.Body.GetProperty("error").GetProperty("message").GetString()!);
     }
 }
+
+public static class JsonReading
+{
+    public static string Text(this JsonElement body, string name) => body.GetProperty(name).GetString()!;
+
+    public static decimal Number(this JsonElement body, string name) => body.GetProperty(name).GetDecimal();
+}

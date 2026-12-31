@@ -19,7 +19,7 @@ public sealed class DailyJob(Db db, SeedData seed, TimeProvider time, ILogger<Da
         await FillRatesAsync(until, cancel);
         var predictions = await PredictAsync(areVirtual: true, cancel) + await PredictAsync(areVirtual: false, cancel);
         await transaction.CommitAsync(cancel);
-        logger.LogInformation("Filled up to {Day}: {Prices} prices, {Predictions} predictions", until, prices, predictions);
+        logger.LogInformation("Filled up to {Day:yyyy-MM-dd}: {Prices} prices, {Predictions} predictions", until, prices, predictions);
     }
 
     /// <summary>Adds the missing predictions. Virtual and imported stocks never train together.</summary>
