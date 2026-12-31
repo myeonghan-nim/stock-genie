@@ -18,8 +18,8 @@ public sealed record Score(int Count, decimal ErrorRate, decimal NaiveErrorRate,
         var hits = moved.Count(d => Math.Sign(d.Predicted - d.BaseClose) == Math.Sign(d.Actual - d.BaseClose));
         return new Score(
             all.Count,
-            Math.Round(100 * all.Average(d => Math.Abs(d.Predicted - d.Actual) / d.Actual), 3),
-            Math.Round(100 * all.Average(d => Math.Abs(d.BaseClose - d.Actual) / d.Actual), 3),
-            moved.Count == 0 ? null : Math.Round(100m * hits / moved.Count, 1));
+            Math.Round(100 * all.Average(d => Math.Abs(d.Predicted - d.Actual) / d.Actual), 3, MidpointRounding.AwayFromZero),
+            Math.Round(100 * all.Average(d => Math.Abs(d.BaseClose - d.Actual) / d.Actual), 3, MidpointRounding.AwayFromZero),
+            moved.Count == 0 ? null : Math.Round(100m * hits / moved.Count, 1, MidpointRounding.AwayFromZero));
     }
 }

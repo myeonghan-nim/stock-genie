@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using StockGenie.Api.Data;
+using StockGenie.Api.Forecasting;
 using StockGenie.Api.Stocks;
 
 namespace StockGenie.Tests;
@@ -129,5 +131,50 @@ public sealed class StockTests(TestDatabases databases)
         Assert.Equal(0.5m, Figures.Beta(calm, [calm, wild]));
         Assert.Null(Figures.Beta(calm, [calm]));
         Assert.Null(Figures.Beta(calm.Take(60).ToDictionary(), [calm, wild]));
+    }
+    [Fact]
+    public void Beta_is_empty_when_too_few_days_are_shared_with_another_stock()
+    {
+        var days = Enumerable.Range(0, 120).Select(i => new DateOnly(2026, 1, 1).AddDays(i)).ToList();
+        var older = days.ToDictionary(day => day, day => 100m + day.DayNumber % 7);
+        var newer = days.TakeLast(20).ToDictionary(day => day, day => 100m + day.DayNumber % 5);
+
+        Assert.Null(Figures.Beta(older, [older, newer]));
+    }
+
+    [Fact]
+    public void Halves_are_rounded_away_from_zero()
+    {
+        Assert.Equal(0.13m, Figures.Change(800, 801));
+        Assert.Equal(-0.13m, Figures.Change(800, 799));
+        // 0.0125% off, and one hit in sixteen: 6.25%.
+        var days = Enumerable.Range(0, 16).Select(i => new ScoredDay(8000, i == 0 ? 8001 : 7999, 8000 + 1));
+        Assert.Equal(6.3m, Score.Of(days)!.DirectionHitRate);
+        Assert.Equal(0.013m, Score.Of([new ScoredDay(8001, 8001, 8000)])!.ErrorRate);
+    }
+
+    [Fact]
+    public async Task A_short_history_shows_every_day_in_the_chart()
+    {
+        await using var app = await TestApp.StartAsync(await databases.CreateEmptyAsync());
+        await using (var db = app.OpenDb())
+        {
+            var stock = new Stock { Code = "NEW", Name = "새 종목", Market = "시장", Currency = Currency.KRW, IsVirtual = false };
+            stock.Prices.AddRange(new[] { 28, 29, 30 }.Select(day => new Price
+            {
+                Date = new(2026, 12, day),
+                Open = day,
+                High = day,
+                Low = day,
+                Close = day,
+                Volume = 1,
+            }));
+            db.Stocks.Add(stock);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var points = (await app.GetAsync("/stocks/NEW/chart")).Body.EnumerateArray().ToList();
+
+        Assert.Equal([28m, 29m, 30m], points.Select(p => p.Number("actual")));
     }
 }

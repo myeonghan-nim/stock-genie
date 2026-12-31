@@ -71,16 +71,17 @@ public static class StockRoutes
             info.SharesOutstanding, info.SharesOutstanding * latest.Close,
             info.Eps,
             // A loss has no meaningful price-earnings ratio.
-            info.Eps > 0 ? Math.Round(latest.Close / info.Eps.Value, 2) : null,
-            info.Dividend is { } dividend ? Math.Round(100 * dividend / latest.Close, 2) : null,
+            info.Eps > 0 ? Math.Round(latest.Close / info.Eps.Value, 2, MidpointRounding.AwayFromZero) : null,
+            info.Dividend is { } dividend ? Math.Round(100 * dividend / latest.Close, 2, MidpointRounding.AwayFromZero) : null,
             info.Revenue);
     }
 
     private static async Task<List<ChartPoint>> GetChartAsync(string code, Db db, CancellationToken cancel)
     {
         var stock = await FindAsync(db, code, ScoredDays + 1, cancel);
-        var points = stock.Bars.Zip(stock.Bars.Skip(1))
-            .Select(pair => new ChartPoint(pair.Second.Date, pair.Second.Close, stock.PredictionFrom(pair.First.Date)))
+        var points = stock.Bars
+            .Select((bar, i) => new ChartPoint(bar.Date, bar.Close, i == 0 ? null : stock.PredictionFrom(stock.Bars[i - 1].Date)))
+            .TakeLast(ScoredDays)
             .ToList();
         var last = stock.Bars[^1].Date;
         if (stock.PredictionFrom(last) is { } open)

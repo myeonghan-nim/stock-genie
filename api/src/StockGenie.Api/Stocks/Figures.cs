@@ -8,7 +8,7 @@ public static class Figures
     private const int MinBetaDays = 60;
 
     /// <returns>The change in percent.</returns>
-    public static decimal Change(decimal from, decimal to) => Math.Round(100 * (to - from) / from, 2);
+    public static decimal Change(decimal from, decimal to) => Math.Round(100 * (to - from) / from, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>Against the last close on or before the same day a year earlier; null without a full year.</summary>
     public static decimal? YearChange(IReadOnlyList<Bar> bars)
@@ -32,14 +32,15 @@ public static class Figures
 
         var ownReturns = Returns(own);
         var marketReturns = market.SelectMany(Returns).ToLookup(r => r.Key, r => r.Value);
-        var pairs = ownReturns.Select(r => (Own: r.Value, Market: marketReturns[r.Key].Average())).ToList();
+        // A day on which only this stock has a return would compare it with itself.
+        var pairs = ownReturns.Where(r => marketReturns[r.Key].Skip(1).Any()).Select(r => (Own: r.Value, Market: marketReturns[r.Key].Average())).ToList();
         if (pairs.Count < MinBetaDays)
             return null;
 
         var (ownMean, marketMean) = (pairs.Average(p => p.Own), pairs.Average(p => p.Market));
         var variance = pairs.Sum(p => (p.Market - marketMean) * (p.Market - marketMean));
         var covariance = pairs.Sum(p => (p.Own - ownMean) * (p.Market - marketMean));
-        return variance == 0 ? null : Math.Round(covariance / variance, 2);
+        return variance == 0 ? null : Math.Round(covariance / variance, 2, MidpointRounding.AwayFromZero);
     }
 
     private static Dictionary<DateOnly, decimal> Returns(IReadOnlyDictionary<DateOnly, decimal> closes)
