@@ -1,0 +1,130 @@
+@import '@fontsource/gothic-a1/400.css';
+@import '@fontsource/gothic-a1/700.css';
+@import '@fontsource/nanum-pen-script/400.css';
+
+:root {
+  --paper: #f4f6f3;
+  --print: #26292e;
+  --pencil: #666c73;
+  --rule: #c9cec9;
+  /* What the model wrote. */
+  --pen: #1d49b8;
+  /* Grading only. */
+  --grade: #d92b2b;
+  --good: #e4f07a;
+  --bad: #bce0fa;
+  --hand: 'Nanum Pen Script', cursive;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--print);
+  font:
+    400 1rem/1.65 'Gothic A1',
+    sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.1rem + 2.2vw, 2.5rem);
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  /* Gothic A1 sits low on its line; a closer underline runs through the letters. */
+  text-underline-offset: 0.35em;
+  text-decoration-thickness: 1px;
+}
+
+h1 a {
+  text-underline-offset: 0.25em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 2px;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+select {
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1.5px solid var(--print);
+  border-radius: 0;
+  background: #fff;
+}
+
+button {
+  padding: 0.55rem 1.1rem;
+  border: 1.5px solid var(--print);
+  border-radius: 0;
+  background: var(--print);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #000;
+}
+
+.note {
+  color: var(--pencil);
+  font-size: 0.9rem;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hidden-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

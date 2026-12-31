@@ -1,0 +1,45 @@
+{
+  "name": "stock-genie-web",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node build",
+    "lint": "eslint .",
+    "check": "svelte-kit sync && svelte-check --fail-on-warnings",
+    "test": "vitest run",
+    "gen:api": "openapi-typescript ../api/openapi.json -o src/lib/server/schema.d.ts",
+    "check:api": "npm run gen:api && git diff --exit-code -- src/lib/server/schema.d.ts",
+    "e2e": "playwright test"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource/gothic-a1": "^6.0.1",
+    "@fontsource/nanum-pen-script": "^6.0.1",
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/adapter-node": "^6.0.9",
+    "@sveltejs/kit": "^3.7.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.25.0",
+    "lightweight-charts": "^5.4.0",
+    "openapi-fetch": "^0.17.0",
+    "openapi-typescript": "^7.13.0",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

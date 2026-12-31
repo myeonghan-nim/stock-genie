@@ -1,0 +1,4 @@
+.svelte-kit/
+build/
+playwright-report/
+test-results/
