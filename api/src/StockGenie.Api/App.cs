@@ -7,6 +7,7 @@ using StockGenie.Api.Http;
 using StockGenie.Api.Jobs;
 using StockGenie.Api.Market;
 using StockGenie.Api.News;
+using StockGenie.Api.Portfolios;
 using StockGenie.Api.Stocks;
 
 namespace StockGenie.Api;
@@ -53,6 +54,7 @@ public static class App
         app.MapAuth();
         app.MapStocks();
         app.MapNews();
+        app.MapPortfolios();
         return app;
     }
 
