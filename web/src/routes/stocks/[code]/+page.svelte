@@ -2,9 +2,9 @@
   import { resolve } from '$app/paths'
   import Answer from '#lib/components/Answer.svelte'
   import Errors from '#lib/components/Errors.svelte'
+  import LineChart from '#lib/components/LineChart.svelte'
   import Marks from '#lib/components/Marks.svelte'
-  import PriceChart from '#lib/components/PriceChart.svelte'
-  import Score from '#lib/components/Score.svelte'
+    import Score from '#lib/components/Score.svelte'
   import { change, count, largeMoney, longDate, money, shortDate } from '#lib/format.js'
   import type { PageProps } from './$types'
 
@@ -12,6 +12,13 @@
   const stock = $derived(data.stock)
   const graded = $derived(data.chart.filter((point) => point.actual !== null && point.predicted !== null))
   const next = $derived(data.chart.at(-1))
+
+  const points = (key: 'actual' | 'predicted') =>
+    data.chart.flatMap(({ date, [key]: value }) => (value === null ? [] : [{ date, value }]))
+  const lines = $derived([
+    { label: '실제 종가', points: points('actual') },
+    { label: '하루 전에 적은 답', points: points('predicted'), predicted: true },
+  ])
 
   const facts = $derived.by(() => {
     const { currency } = stock
@@ -83,7 +90,7 @@
 
 <section>
   <h2>실제 종가와 답</h2>
-  <PriceChart points={data.chart} currency={stock.currency} />
+  <LineChart {lines} currency={stock.currency} />
   <details>
     <summary>날짜별로 보기</summary>
     <div class="scroll">

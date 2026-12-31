@@ -2,8 +2,13 @@
   import { money, shortDate, type Currency } from '#lib/format.js'
   import { createChart, LineSeries, LineStyle } from 'lightweight-charts'
 
-  type Point = { date: string; actual: number | null; predicted: number | null }
-  let { points, currency }: { points: Point[]; currency: Currency } = $props()
+  type Line = {
+    label: string
+    points: { date: string; value: number }[]
+    /** Drawn with the model's pen instead of in print. */
+    predicted?: boolean
+  }
+  let { lines, currency }: { lines: Line[]; currency: Currency } = $props()
 
   function draw(container: HTMLElement) {
     const color = (name: string) => getComputedStyle(container).getPropertyValue(name)
@@ -19,27 +24,24 @@
       },
       grid: { vertLines: { visible: false }, horzLines: { color: color('--rule') } },
       rightPriceScale: { borderVisible: false },
-      timeScale: { borderColor: color('--print'), fixLeftEdge: true, fixRightEdge: true },
+      timeScale: { borderColor: color('--print'), fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true },
       localization: {
         locale: 'ko-KR',
         priceFormatter: (price: number) => money(price, currency),
         timeFormatter: (time: unknown) => shortDate(String(time)),
       },
     })
-    const line = (key: 'actual' | 'predicted') =>
-      points.flatMap((point) => (point[key] === null ? [] : [{ time: point.date, value: point[key] }]))
-    chart
-      .addSeries(LineSeries, { color: color('--print'), lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
-      .setData(line('actual'))
-    chart
-      .addSeries(LineSeries, {
-        color: color('--pen'),
-        lineWidth: 2,
-        lineStyle: LineStyle.Dashed,
-        priceLineVisible: false,
-        lastValueVisible: false,
-      })
-      .setData(line('predicted'))
+    for (const { points, predicted } of lines) {
+      chart
+        .addSeries(LineSeries, {
+          color: color(predicted ? '--pen' : '--print'),
+          lineStyle: predicted ? LineStyle.Dashed : LineStyle.Solid,
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: false,
+        })
+        .setData(points.map(({ date, value }) => ({ time: date, value })))
+    }
     chart.timeScale().fitContent()
     return () => chart.remove()
   }
@@ -47,8 +49,9 @@
 
 <figure>
   <figcaption>
-    <span class="actual">실제 종가</span>
-    <span class="predicted">하루 전에 적은 답</span>
+    {#each lines as { label, predicted } (label)}
+      <span class={{ predicted }}>{label}</span>
+    {/each}
   </figcaption>
   <div class="chart" {@attach draw}></div>
 </figure>
