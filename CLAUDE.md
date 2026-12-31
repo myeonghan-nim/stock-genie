@@ -10,6 +10,7 @@ C# (ASP.NET Core, ML.NET) API and SvelteKit web app for stock-genie. Self-contai
 | Implementation plans | `docs/plans/` |
 | API | `api/src/StockGenie.Api/` |
 | API tests | `api/tests/StockGenie.Tests/` |
+| Web app | `web/src/` |
 | Schema | `api/src/StockGenie.Api/Data/Migrations/` |
 | Virtual stocks, example news, sentiment words | `api/seed/` |
 | Local stack | `compose.yaml` |
@@ -26,7 +27,11 @@ cd api && dotnet format --verify-no-changes && dotnet test
 
 Needs the .NET 10 SDK. API tests need PostgreSQL: `docker compose up -d db`. They create their own databases and never call the internet.
 
-After changing a route or a response: `dotnet run --project src/StockGenie.Api -- openapi`, commit `api/openapi.json`.
+```
+cd web && npm run lint && npm run check && npm test && npm run check:api && npm run build
+```
+
+After changing a route or a response: `dotnet run --project src/StockGenie.Api -- openapi` in `api/`, `npm run gen:api` in `web/`, commit both results.
 
 ## Rules
 
@@ -38,6 +43,8 @@ After changing a route or a response: `dotnet run --project src/StockGenie.Api -
 - No real price data and no press articles in the repository.
 - Another user's portfolio or holding: 404 on every route.
 - Every route: its own response type. Never serialize a `User`. JSON field names: snake_case.
+- Web: SvelteKit 3, not 2: no `svelte.config.js`, `#lib/` imports with extension, `$app/env/private`, `{@attach enhance()}`. The browser calls only the SvelteKit server, never the API.
+- Web design: red only for grading marks, blue only for predictions. Meaning never by color alone.
 - Error bodies: `{ "error": { "code", "message" } }`, Korean `message`.
 - Money: `decimal` and `numeric`. `float` only inside `Forecasting/`.
 - Time: read through the injected `TimeProvider`, never `DateTime.Now`.

@@ -3,7 +3,7 @@
 종목별로 다음 거래일의 종가를 예측하고, 뉴스를 호재와 악재로 나누고, 내 포트폴리오의 수익률과 비중을 계산하는 서비스입니다.
 2020년에 만든 팀 프로젝트 "스톡지니"를 C#(ASP.NET Core, ML.NET)과 SvelteKit으로 다시 만들고 있습니다.
 
-지금은 API까지 있습니다. 화면은 다음 단계에서 `web/`에 만듭니다.
+API는 `api/`에, 화면은 `web/`에 있습니다. 화면은 만드는 중이고 지금은 로그인 없이 보는 곳까지 있습니다.
 
 - 기본으로 보이는 종목, 시세, 환율, 뉴스는 모두 지어낸 것입니다. 실제 회사와 관계가 없습니다.
 - 예측 옆에는 "다음 날도 오늘과 같다"고 본 단순 예측의 오차를 함께 보입니다. 가상 시세는 무작위라서 단순 예측을 이기지 못하는 것이 정상입니다.
@@ -19,12 +19,14 @@ docker compose up -d --build --wait
 
 | 주소 | 내용 |
 | --- | --- |
+| http://localhost:3000 | 화면 |
 | http://localhost:8080/stocks?market=가람 | 가상 시장 "가람"의 종목과 예측. 다른 시장은 "누리"와 "오로라"입니다. |
 | http://localhost:8080/stocks/GR01/chart | 한 종목의 실제 종가와 예측 종가 |
 | http://localhost:8080/news?query=반도체 | 예시 뉴스의 호재·악재 판정 |
 | http://localhost:8080/openapi.json | OpenAPI 문서 (`api/openapi.json`과 같습니다) |
 
-- 포트가 겹치면 `API_PORT`, `DB_PORT` 환경 변수로 바꿉니다.
+- 포트가 겹치면 `WEB_PORT`, `API_PORT`, `DB_PORT` 환경 변수로 바꿉니다.
+- 화면은 위의 주소 그대로 엽니다. 다른 주소로 열면 폼을 보낼 수 없습니다. 주소를 바꾸려면 `WEB_ORIGIN`에 적습니다.
 - `compose.yaml`의 비밀번호와 `JWT_SECRET`은 로컬에서만 쓰는 예시 값입니다. 그래서 포트를 이 PC 안(`127.0.0.1`)에만 엽니다. 다른 곳에 띄울 때는 값을 모두 바꿔야 합니다.
 
 ## 실제 시세 넣기
@@ -61,6 +63,15 @@ cd api && dotnet format --verify-no-changes && dotnet test
 
 테스트는 DB를 스스로 만들고 지우며 인터넷을 부르지 않습니다.
 다른 DB 서버를 쓰려면 `TEST_DATABASE_CONNECTION`에 연결 문자열을 적습니다.
+
+화면은 Node 24에서 검사합니다.
+
+```
+cd web && npm ci
+npm run lint && npm run check && npm test && npm run check:api && npm run build
+```
+
+화면만 고치면서 볼 때는 `docker compose up -d --wait api`로 나머지를 띄우고 `web/`에서 `API_URL=http://localhost:8080 npm run dev`를 씁니다.
 
 ## 코드 읽는 순서
 
