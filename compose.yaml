@@ -1,0 +1,21 @@
+# Local stack. The values below are examples for local use only; change every secret before exposing this anywhere.
+# Ports are published on the loopback interface only, because those example values are public.
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: stockgenie
+      POSTGRES_PASSWORD: stockgenie
+      POSTGRES_DB: stockgenie
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockgenie -d stockgenie"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/StockGenie.Api/StockGenie.Api.csproj" />
+  <Project Path="tests/StockGenie.Tests/StockGenie.Tests.csproj" />
+</Solution>
