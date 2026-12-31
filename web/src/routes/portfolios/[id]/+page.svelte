@@ -3,22 +3,39 @@
   import HoldingForm from '#lib/components/HoldingForm.svelte'
   import LineChart from '#lib/components/LineChart.svelte'
   import Split from '#lib/components/Split.svelte'
-  import { change, count, money, shortDate } from '#lib/format.js'
+  import { change, count, money, price, shortDate } from '#lib/format.js'
   import { send } from '#lib/send.js'
+  import { untrack } from 'svelte'
   import type { PageProps } from './$types'
 
   let { data, form }: PageProps = $props()
   const portfolio = $derived(data.portfolio)
   const totals = $derived(portfolio.totals)
 
-  /** The message and the typed values, when the form of that name was the one refused. */
-  const failed = (at: string) => (form?.at === at ? form : null)
+  type Refusal = { message: string; values?: NonNullable<typeof form>['values'] }
+
+  /**
+   * What each form was last refused for. The page itself remembers only the form sent last.
+   * The typed values are needed only when the server drew the page; otherwise the fields still hold them.
+   */
+  const refusals: Record<string, Refusal | undefined> = $state(untrack(() => (form ? { [form.at]: form } : {})))
+
+  const remember = (at: string) => (message: string | null) => {
+    refusals[at] = message === null ? undefined : { message }
+  }
+
+  /** For forms that change what is there already: there is nothing more to do in them once the change is saved. */
+  const rememberAndFold = (at: string) => (message: string | null, sent: HTMLFormElement) => {
+    remember(at)(message)
+    const fold = sent.closest('details')
+    if (message === null && fold) fold.open = false
+  }
+
+  /** Leaves the attribute out instead of setting it to false, which would close what was opened before the scripts arrived. */
+  const unfolded = (at: string) => (refusals[at] ? { open: true } : {})
 
   const won = (value: number) => money(value, 'KRW')
   const signed = (value: number) => (value > 0 ? '+' : '') + won(value)
-
-  let editing: number | null = $state(null)
-  let renaming = $state(false)
 </script>
 
 <svelte:head><title>{portfolio.name} | 스톡지니</title></svelte:head>
@@ -28,21 +45,21 @@
 
 <div class="tags">
   {#each portfolio.tags as tag (tag)}
-    <form method="POST" action="?/untag" {@attach send()}>
+    <form method="POST" action="?/untag" {@attach send(remember('tag'))}>
       <input type="hidden" name="tag" value={tag} />
       <span class="tag">{tag}</span>
       <button class="plain note" aria-label="{tag} 태그 떼기">떼기</button>
     </form>
   {/each}
-  <form method="POST" action="?/tag" {@attach send()}>
+  <form method="POST" action="?/tag" {@attach send(remember('tag'))}>
     <label>
       <span class="hidden-label">새 태그</span>
-      <input name="tag" value={failed('tag')?.values.tag ?? ''} placeholder="태그" required maxlength="20" size="10" />
+      <input name="tag" defaultValue={refusals.tag?.values?.tag ?? ''} placeholder="태그" required maxlength="20" size="10" />
     </label>
     <button>붙이기</button>
   </form>
 </div>
-{#if failed('tag')}<p class="failure" role="alert">{failed('tag')?.message}</p>{/if}
+{#if refusals.tag}<p class="failure" role="alert">{refusals.tag.message}</p>{/if}
 
 {#if portfolio.holdings.length === 0}
   <section>
@@ -82,20 +99,31 @@
   <section>
     <h2>지금 구성으로 본 평가 금액</h2>
     <p class="note">지금 담은 종목을 그대로 들고 있었다면 날마다 얼마였을지 계산한 값입니다. 그날 실제로 가진 금액이 아닙니다.</p>
-    <!-- The chart draws once, so a changed portfolio needs a new one. -->
-    {#key portfolio.trend}
-      <LineChart
-        lines={[{ label: '평가 금액', points: portfolio.trend.map(({ date, value_krw }) => ({ date, value: value_krw })) }]}
-        currency="KRW"
-      />
-    {/key}
+    <LineChart
+      lines={[{ label: '평가 금액', points: portfolio.trend.map(({ date, value_krw }) => ({ date, value: value_krw })) }]}
+      currency="KRW"
+    />
+    <details>
+      <summary>날짜별로 보기</summary>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">날짜</th><th scope="col">평가 금액</th></tr></thead>
+          <tbody>
+            {#each portfolio.trend.toReversed() as { date, value_krw } (date)}
+              <tr><th scope="row">{shortDate(date)}</th><td class="number">{won(value_krw)}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </details>
   </section>
 
   <section>
     <h2>담은 종목</h2>
     <ul class="holdings">
       {#each portfolio.holdings as holding (holding.id)}
-        {const failure = $derived(failed(`edit-${holding.id}`))}
+        {const at = $derived(`edit-${holding.id}`)}
+        {const refusal = $derived(refusals[at])}
         <li>
           <div class="row">
             <div>
@@ -110,29 +138,23 @@
             </div>
             <dl>
               <div><dt>수량</dt><dd class="number">{count(holding.quantity)}주</dd></div>
-              <div><dt>매수 가격</dt><dd class="number">{money(holding.buy_price, holding.currency)}</dd></div>
-              <div><dt>현재가</dt><dd class="number">{money(holding.current_price, holding.currency)}</dd></div>
+              <div><dt>매수 가격</dt><dd class="number">{price(holding.buy_price, holding.currency)}</dd></div>
+              <div><dt>현재가</dt><dd class="number">{price(holding.current_price, holding.currency)}</dd></div>
               <div><dt>평가 금액</dt><dd class="number">{won(holding.value_krw)}</dd></div>
               <div><dt>손익</dt><dd class="number">{signed(holding.profit_krw)} <small>{change(holding.profit_rate)}</small></dd></div>
             </dl>
           </div>
-          <details
-            open={editing === holding.id || failure !== null}
-            ontoggle={(event) => {
-              if (event.currentTarget.open) editing = holding.id
-              else if (editing === holding.id) editing = null
-            }}
-          >
+          <details {...unfolded(at)}>
             <summary>고치거나 빼기</summary>
             <HoldingForm
               id={holding.id}
               kind={holding.stock_code ? 'listed' : 'typed'}
               markets={data.markets}
-              values={failure?.values.quantity === undefined ? { ...holding, manual_price: holding.current_price } : failure.values}
-              message={failure?.message}
-              done={() => (editing = null)}
+              values={{ ...holding, manual_price: holding.current_price, ...refusal?.values }}
+              message={refusal?.message}
+              settled={rememberAndFold(at)}
             />
-            {@render remove('?/remove', `${holding.name} 빼기`, '이 종목을 포트폴리오에서 뺍니다.', holding.id)}
+            {@render remove(at, '?/remove', `${holding.name} 빼기`, '이 종목을 포트폴리오에서 뺍니다.', holding.id)}
           </details>
         </li>
       {/each}
@@ -142,35 +164,47 @@
 
 <section>
   <h2>종목 담기</h2>
-  <details open={portfolio.holdings.length === 0 || failed('add-listed') !== null}>
+  <details open>
     <summary>목록에서 고르기</summary>
-    <HoldingForm kind="listed" markets={data.markets} values={failed('add-listed')?.values} message={failed('add-listed')?.message} />
+    <HoldingForm
+      kind="listed"
+      markets={data.markets}
+      values={refusals['add-listed']?.values}
+      message={refusals['add-listed']?.message}
+      settled={remember('add-listed')}
+    />
   </details>
-  <details open={failed('add-typed') !== null}>
+  <details {...unfolded('add-typed')}>
     <summary>목록에 없는 종목 직접 적기</summary>
-    <HoldingForm kind="typed" markets={data.markets} values={failed('add-typed')?.values} message={failed('add-typed')?.message} />
+    <HoldingForm
+      kind="typed"
+      markets={data.markets}
+      values={refusals['add-typed']?.values}
+      message={refusals['add-typed']?.message}
+      settled={remember('add-typed')}
+    />
   </details>
 </section>
 
 <section>
   <h2>포트폴리오 관리</h2>
-  <details open={renaming || failed('rename') !== null} ontoggle={(event) => (renaming = event.currentTarget.open)}>
+  <details {...unfolded('rename')}>
     <summary>이름 바꾸기</summary>
-    <form class="inline" method="POST" action="?/rename" {@attach send(() => (renaming = false))}>
-      {#if failed('rename')}<p class="failure" role="alert">{failed('rename')?.message}</p>{/if}
-      <label class="field">새 이름 <input name="name" value={failed('rename')?.values.name ?? portfolio.name} required maxlength="100" /></label>
+    <form class="inline" method="POST" action="?/rename" {@attach send(rememberAndFold('rename'))}>
+      {#if refusals.rename}<p class="failure" role="alert">{refusals.rename.message}</p>{/if}
+      <label class="field">새 이름 <input name="name" defaultValue={refusals.rename?.values?.name ?? portfolio.name} required maxlength="100" /></label>
       <button>바꾸기</button>
     </form>
   </details>
-  {@render remove('?/delete', '포트폴리오 지우기', '담은 종목과 태그까지 모두 지웁니다. 되돌릴 수 없습니다.')}
-  {#if failed('delete')}<p class="failure" role="alert">{failed('delete')?.message}</p>{/if}
+  {@render remove('delete', '?/delete', '포트폴리오 지우기', '담은 종목과 태그까지 모두 지웁니다. 되돌릴 수 없습니다.')}
+  {#if refusals.delete}<p class="failure" role="alert">{refusals.delete.message}</p>{/if}
 </section>
 
 <!-- Asks once more by opening, which also works before any script has loaded. -->
-{#snippet remove(action: string, label: string, warning: string, id?: number)}
+{#snippet remove(at: string, action: string, label: string, warning: string, id?: number)}
   <details class="remove">
     <summary>{label}</summary>
-    <form class="inline" method="POST" {action} {@attach send()}>
+    <form class="inline" method="POST" {action} {@attach send(remember(at))}>
       {#if id !== undefined}<input type="hidden" name="id" value={id} />{/if}
       <p>{warning}</p>
       <button>{label}</button>
@@ -284,6 +318,11 @@
 
   .row dt {
     font-size: 0.85rem;
+  }
+
+  .row dd {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   small {

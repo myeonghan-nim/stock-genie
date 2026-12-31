@@ -18,6 +18,8 @@
       handleScroll: false,
       handleScale: false,
       layout: {
+        // The footer has the notice that the licence asks for; the logo's link would carry the address of this page.
+        attributionLogo: false,
         background: { color: 'transparent' },
         textColor: color('--pencil'),
         fontFamily: getComputedStyle(container).fontFamily,

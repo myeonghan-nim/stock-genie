@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addTyped, amount, holding, makePortfolio, open, signUp } from './steps'
+import { addTyped, amount, holding, makePortfolio, open, signUp, typedForm } from './steps'
 
 const bond = { 이름: '적은 종목', 코드: 'TYPED', 수량: '2', '매수 가격(한 주)': '1000', '현재가(한 주)': '1500' }
 
@@ -51,7 +51,7 @@ test('changing and removing holdings changes the totals', async ({ page }) => {
 test('a refused holding keeps what was typed', async ({ page }) => {
   await addTyped(page, bond)
   await open(page, '목록에 없는 종목 직접 적기')
-  const form = page.locator('form[action="?/add"]', { has: page.getByLabel('현재가(한 주)') })
+  const form = typedForm(page)
   // The browser would stop this one, so the check asks what the server does.
   await form.evaluate((element: HTMLFormElement) => (element.noValidate = true))
   await form.getByLabel('이름').fill('이름은 남는다')
@@ -97,3 +97,11 @@ for (const action of ['tag', 'untag'])
       await page.goto(address)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('은퇴 준비')
     })
+
+test('small prices are not shown as zero, and the largest amounts fit a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await addTyped(page, { ...bond, '매수 가격(한 주)': '0.0315', '현재가(한 주)': '0.0042' }, { 통화: '달러' })
+  await expect(holding(page, '적은 종목')).toContainText('$0.0042')
+  await addTyped(page, { ...bond, 이름: '가장 큰 것', 수량: '1000000000', '매수 가격(한 주)': '1', '현재가(한 주)': '1000000000' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})

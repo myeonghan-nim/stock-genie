@@ -12,12 +12,12 @@
     /** The number of the holding being changed; without it a new one is added. */
     id?: number
     message?: string
-    done?: () => void
+    settled?: (message: string | null, form: HTMLFormElement) => void
   }
-  let { kind, markets, values = {}, id, message, done }: Props = $props()
+  let { kind, markets, values = {}, id, message, settled }: Props = $props()
 </script>
 
-<form method="POST" action={id === undefined ? '?/add' : '?/edit'} {@attach send(done)}>
+<form method="POST" action={id === undefined ? '?/add' : '?/edit'} {@attach send(settled)}>
   <input type="hidden" name="kind" value={kind} />
   {#if id !== undefined}<input type="hidden" name="id" value={id} />{/if}
   {#if message}<p class="failure" role="alert">{message}</p>{/if}
@@ -25,7 +25,7 @@
   {#if kind === 'listed'}
     <label class="field">
       종목
-      <select name="stock_code" value={values.stock_code ?? ''} required>
+      <select name="stock_code" defaultValue={values.stock_code ?? ''} required>
         <option value="" disabled>고르세요</option>
         {#each markets as { market, currency, stocks } (market)}
           <optgroup label="{market} ({currency === 'KRW' ? '원' : '달러'})">
@@ -35,18 +35,18 @@
       </select>
     </label>
   {:else}
-    <label class="field">이름 <input name="name" value={values.name ?? ''} required maxlength="100" /></label>
-    <label class="field">코드 <input name="code" value={values.code ?? ''} required maxlength="20" /></label>
+    <label class="field">이름 <input name="name" defaultValue={values.name ?? ''} required maxlength="100" /></label>
+    <label class="field">코드 <input name="code" defaultValue={values.code ?? ''} required maxlength="20" /></label>
     <label class="field">
       통화
-      <select name="currency" value={values.currency ?? 'KRW'}>
+      <select name="currency" defaultValue={values.currency ?? 'KRW'}>
         <option value="KRW">원</option>
         <option value="USD">달러</option>
       </select>
     </label>
     <label class="field">
       상품
-      <select name="category" value={values.category ?? 'stock'}>
+      <select name="category" defaultValue={values.category ?? 'stock'}>
         <option value="stock">주식</option>
         <option value="derivative">파생상품</option>
       </select>
@@ -54,16 +54,16 @@
   {/if}
   <label class="field">
     수량
-    <input name="quantity" type="number" value={values.quantity ?? ''} required min="1" max="1000000000" step="1" />
+    <input name="quantity" type="number" defaultValue={values.quantity ?? ''} required min="1" max="1000000000" step="1" />
   </label>
   <label class="field">
     매수 가격(한 주)
-    <input name="buy_price" type="number" value={values.buy_price ?? ''} required min="0.0001" max="1000000000" step="0.0001" />
+    <input name="buy_price" type="number" defaultValue={values.buy_price ?? ''} required min="0.0001" max="1000000000" step="0.0001" />
   </label>
   {#if kind === 'typed'}
     <label class="field">
       현재가(한 주)
-      <input name="manual_price" type="number" value={values.manual_price ?? ''} required min="0.0001" max="1000000000" step="0.0001" />
+      <input name="manual_price" type="number" defaultValue={values.manual_price ?? ''} required min="0.0001" max="1000000000" step="0.0001" />
     </label>
   {/if}
   <button>{id === undefined ? '담기' : '고치기'}</button>

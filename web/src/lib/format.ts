@@ -2,6 +2,8 @@ export type Currency = 'KRW' | 'USD'
 
 const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 const dollar = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const exactWon = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 4 })
+const exactDollar = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 const plain = new Intl.NumberFormat('ko-KR')
 const compact = new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 })
 const day = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'UTC' })
@@ -9,6 +11,10 @@ const weekday = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric'
 
 export const money = (value: number, currency: Currency) =>
   currency === 'KRW' ? `${won.format(value)}원` : dollar.format(value)
+
+/** For the price of one share: up to the four digits that a person may type, so that a small price is not shown as zero. */
+export const price = (value: number, currency: Currency) =>
+  currency === 'KRW' ? `${exactWon.format(value)}원` : exactDollar.format(value)
 
 /** For amounts too long to read digit by digit, such as a market value. */
 export const largeMoney = (value: number, currency: Currency) =>

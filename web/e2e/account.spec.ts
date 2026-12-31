@@ -43,6 +43,17 @@ test('a form sent with a token that is no longer valid leads through the login a
   await expect(page).toHaveURL(address)
 })
 
+test('the header does not name someone whose login has ended', async ({ page, context }) => {
+  const username = await signUp(page)
+  await page.getByRole('link', { name: '종목' }).click()
+  await expect(page.getByRole('banner')).toContainText(username)
+  await context.clearCookies()
+  await page.getByRole('link', { name: '포트폴리오' }).click()
+  await expect(page).toHaveURL(/\/login\?next=/)
+  await expect(page.getByRole('banner').getByRole('link', { name: '로그인' })).toBeVisible()
+  await expect(page.getByRole('banner')).not.toContainText(username)
+})
+
 for (const next of ['//evil.example', '/\\evil.example', 'https://evil.example', '/.//evil.example'])
   test(`logging in does not lead to ${next}`, async ({ page }) => {
     await page.goto(`/signup?next=${encodeURIComponent(next)}`)

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { change, largeMoney, longDate, money } from './format.js'
+import { change, largeMoney, longDate, money, price } from './format.js'
 
 test('money follows its currency', () => {
   expect(money(93925.6221, 'KRW')).toBe('93,926원')
@@ -13,4 +13,9 @@ test('a change is told by an arrow', () => {
 
 test('a date does not move with the time zone of the machine', () => {
   expect(longDate('2027-01-01')).toBe('1월 1일 금요일')
+})
+
+test('a price keeps the digits that were typed', () => {
+  expect([price(0.4, 'KRW'), price(61000, 'KRW'), price(1000.25, 'KRW')]).toEqual(['0.4원', '61,000원', '1,000.25원'])
+  expect([price(0.0042, 'USD'), price(120.5, 'USD')]).toEqual(['$0.0042', '$120.50'])
 })

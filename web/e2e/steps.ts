@@ -27,9 +27,11 @@ export async function makePortfolio(page: Page, name = '은퇴 준비') {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
 }
 
+export const typedForm = (page: Page) => page.locator('form[action="?/add"]', { has: page.getByLabel('현재가(한 주)') })
+
 export async function addTyped(page: Page, fields: Record<string, string>, choices: Record<string, string> = {}) {
   await open(page, '목록에 없는 종목 직접 적기')
-  const form = page.locator('form[action="?/add"]', { has: page.getByLabel('현재가(한 주)') })
+  const form = typedForm(page)
   for (const [label, value] of Object.entries(fields)) await form.getByLabel(label, { exact: true }).fill(value)
   for (const [label, value] of Object.entries(choices)) await form.getByLabel(label).selectOption(value)
   await form.getByRole('button', { name: '담기' }).click()

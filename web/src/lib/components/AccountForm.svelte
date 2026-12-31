@@ -1,7 +1,7 @@
 <script lang="ts">
   import { send } from '#lib/send.js'
 
-  type Props = { button: string; newAccount?: boolean; failure: { username: string; message: string } | null }
+  type Props = { button: string; newAccount?: boolean; failure: { username?: string; message: string } | null }
   let { button, newAccount = false, failure }: Props = $props()
 </script>
 
@@ -11,7 +11,7 @@
     아이디
     <input
       name="username"
-      value={failure?.username ?? ''}
+      defaultValue={failure?.username ?? ''}
       autocomplete="username"
       autocapitalize="none"
       spellcheck="false"

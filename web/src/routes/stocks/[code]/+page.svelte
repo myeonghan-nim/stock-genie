@@ -191,32 +191,6 @@
     text-underline-offset: 0.35em;
   }
 
-  .scroll {
-    max-height: 24rem;
-    margin-top: 0.75rem;
-    overflow-y: auto;
-  }
-
-  table {
-    width: min(100%, 36rem);
-    border-collapse: collapse;
-  }
-
-  th,
-  td {
-    padding: 0.35rem 0;
-    text-align: right;
-    font-weight: 400;
-  }
-
-  th:first-child {
-    text-align: left;
-  }
-
-  thead th {
-    font-weight: 700;
-  }
-
   .pen {
     color: var(--pen);
   }

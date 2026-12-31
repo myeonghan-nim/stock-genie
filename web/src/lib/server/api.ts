@@ -5,7 +5,12 @@ import type { components, paths } from './schema.js'
 
 export type Schemas = components['schemas']
 
-export const api = createClient<paths>({ baseUrl: API_URL })
+const PATIENCE_MS = 10_000
+
+export const api = createClient<paths>({
+  baseUrl: API_URL,
+  fetch: (request) => fetch(request, { signal: AbortSignal.timeout(PATIENCE_MS) }),
+})
 
 export type Answer<T> = { data?: T; error?: Schemas['ErrorResponse']; response: Response }
 
@@ -14,13 +19,16 @@ export const UNREACHABLE = '시세를 주는 서버에 연결할 수 없습니�
 /** What the API said about a refusal. A server in front of its code may refuse without a body. */
 export const reason = (answer: Answer<unknown>) => answer.error?.error?.message ?? '서버가 요청을 받지 않았습니다.'
 
+/** fetch reports a failed connection as a TypeError. Anything else, such as a redirect, is not about the connection. */
+export const isUnreachable = (cause: unknown) =>
+  cause instanceof TypeError || (cause instanceof DOMException && cause.name === 'TimeoutError')
+
 /** Waits for the API and turns a server that cannot be reached into an error page that says so. */
 async function ask<T>(answer: Promise<Answer<T>>): Promise<Answer<T>> {
   try {
     return await answer
   } catch (cause) {
-    // fetch reports a failed connection as a TypeError; a redirect passes through here too.
-    if (!(cause instanceof TypeError)) throw cause
+    if (!isUnreachable(cause)) throw cause
     console.error('API request failed', cause)
     error(503, UNREACHABLE)
   }

@@ -33,7 +33,7 @@
   {#if form}<p class="failure" role="alert">{form.message}</p>{/if}
   <label class="field">
     새 포트폴리오 이름
-    <input name="name" value={form?.name ?? ''} required maxlength="100" />
+    <input name="name" defaultValue={form?.name ?? ''} required maxlength="100" />
   </label>
   <button>만들기</button>
 </form>

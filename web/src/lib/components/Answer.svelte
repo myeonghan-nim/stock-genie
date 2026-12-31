@@ -1,18 +1,20 @@
 <script lang="ts">
-  import { money, type Currency } from '#lib/format.js'
+  import { money, price, type Currency } from '#lib/format.js'
 
   type Props = { predicted: number; close: number; direction: 'up' | 'down' | 'flat' | null; currency: Currency }
   let { predicted, close, direction, currency }: Props = $props()
 
-  const words = { up: '▲ 오른다', down: '▼ 내린다', flat: '그대로라' }
+  const words = { up: '보다 ▲ 오른다', down: '보다 ▼ 내린다', flat: ' 그대로라' }
+  // Rounded alike, two different prices would contradict the direction below them.
+  const show = $derived(predicted !== close && money(predicted, currency) === money(close, currency) ? price : money)
 </script>
 
 <!-- The answer box of an exam paper, filled in with a pen. -->
 <div class="answer">
   <p class="label">답</p>
-  <p class="value">{money(predicted, currency)}</p>
+  <p class="value">{show(predicted, currency)}</p>
 </div>
-<p class="note">직전 종가 {money(close, currency)}보다 {direction ? words[direction] : ''}고 봤습니다.</p>
+<p class="note">직전 종가 {show(close, currency)}{direction ? words[direction] : ''}고 봤습니다.</p>
 
 <style>
   .answer {

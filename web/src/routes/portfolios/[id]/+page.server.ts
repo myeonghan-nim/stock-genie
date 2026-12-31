@@ -32,6 +32,11 @@ const failure = (at: string, { status, message }: Refusal, values: HoldingValues
 
 const field = async (event: RequestEvent, name: string) => String((await event.request.formData()).get(name) ?? '').trim()
 
+/** Without scripts the answer to a form is a page, and loading that page again would send the form again. */
+function shown({ request, url }: RequestEvent) {
+  if (!request.headers.has('x-sveltekit-action')) redirect(303, url.pathname)
+}
+
 /** Such a tag would vanish from the address: removing ".." would ask the API to delete the portfolio itself. */
 const isAddressStep = (tag: string) => tag === '.' || tag === '..'
 
@@ -42,6 +47,7 @@ export const actions: Actions = {
       api.PATCH('/portfolios/{id}', { headers, ...idOf(event.params.id), body: { name } }),
     )
     if (refusal) return failure('rename', refusal, { name })
+    shown(event)
   },
 
   delete: async (event) => {
@@ -59,6 +65,7 @@ export const actions: Actions = {
       api.PUT('/portfolios/{id}/tags/{name}', { headers, params: { path: { ...idOf(event.params.id).params.path, name: tag } } }),
     )
     if (refusal) return failure('tag', refusal, { tag })
+    shown(event)
   },
 
   untag: async (event) => {
@@ -68,6 +75,7 @@ export const actions: Actions = {
       api.DELETE('/portfolios/{id}/tags/{name}', { headers, params: { path: { ...idOf(event.params.id).params.path, name: tag } } }),
     )
     if (refusal) return failure('tag', refusal)
+    shown(event)
   },
 
   add: async (event) => {
@@ -79,6 +87,7 @@ export const actions: Actions = {
       api.POST('/portfolios/{id}/holdings', { headers, ...idOf(event.params.id), body }),
     )
     if (refusal) return failure(at, refusal, values)
+    shown(event)
   },
 
   edit: async (event) => {
@@ -88,11 +97,13 @@ export const actions: Actions = {
     if (!body) return failure(`edit-${id}`, { status: 422, message: message ?? '' }, values)
     const { refusal } = await attemptAsMe(event, (headers) => api.PUT('/holdings/{id}', { headers, ...idOf(id), body }))
     if (refusal) return failure(`edit-${id}`, refusal, values)
+    shown(event)
   },
 
   remove: async (event) => {
     const id = await field(event, 'id')
     const { refusal } = await attemptAsMe(event, (headers) => api.DELETE('/holdings/{id}', { headers, ...idOf(id) }))
     if (refusal) return failure(`edit-${id}`, refusal)
+    shown(event)
   },
 }

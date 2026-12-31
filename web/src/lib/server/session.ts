@@ -1,6 +1,6 @@
 import { resolve } from '$app/paths'
 import { redirect, type Cookies } from '@sveltejs/kit'
-import { read, reason, UNREACHABLE, type Answer } from './api.js'
+import { isUnreachable, read, reason, UNREACHABLE, type Answer } from './api.js'
 import { pageOf } from './next.js'
 
 const COOKIE = 'session'
@@ -48,7 +48,7 @@ export async function attempt<T>(call: Promise<Answer<T>>): Promise<{ data: T; r
   try {
     answer = await call
   } catch (cause) {
-    if (!(cause instanceof TypeError)) throw cause
+    if (!isUnreachable(cause)) throw cause
     console.error('API request failed', cause)
     return { refusal: { status: 503, message: UNREACHABLE } }
   }
