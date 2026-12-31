@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using StockGenie.Api.Data;
+using StockGenie.Api.Jobs;
 
 namespace StockGenie.Api.Market;
 
@@ -37,6 +38,7 @@ public sealed class SeedData(string directory)
     /// <summary>Adds what is missing; running it again changes nothing.</summary>
     public async Task LoadAsync(Db db, CancellationToken cancel = default)
     {
+        await using var transaction = await JobLock.BeginAsync(db, cancel);
         var codes = await db.Stocks.Select(s => s.Code).ToHashSetAsync(cancel);
         db.Stocks.AddRange(Stocks.Where(s => !codes.Contains(s.Code)).Select(s => new Stock
         {
@@ -63,6 +65,7 @@ public sealed class SeedData(string directory)
             StockId = n.StockCode is null ? null : ids[n.StockCode],
         }));
         await db.SaveChangesAsync(cancel);
+        await transaction.CommitAsync(cancel);
     }
 
     private static T Read<T>(string directory, string file)
