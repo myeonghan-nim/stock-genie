@@ -102,7 +102,6 @@ public sealed class TestDatabases : IAsyncLifetime
             while (await reader.ReadAsync())
                 names.Add(reader.GetString(0));
         }
-        foreach (var name in names)
-            await ExecuteAsync($"DROP DATABASE IF EXISTS {name} WITH (FORCE)");
+        await Task.WhenAll(names.Select(name => ExecuteAsync($"DROP DATABASE IF EXISTS {name} WITH (FORCE)")));
     }
 }

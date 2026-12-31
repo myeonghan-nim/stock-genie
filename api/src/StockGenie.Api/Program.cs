@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using StockGenie.Api;
 using StockGenie.Api.Data;
+using StockGenie.Api.Import;
 using StockGenie.Api.Jobs;
 using StockGenie.Api.Market;
 
-const string Usage = "Usage: StockGenie.Api serve | seed";
+const string Usage = "Usage: StockGenie.Api serve | seed | import <folder>";
 
 try
 {
@@ -26,12 +27,19 @@ try
                 await services.GetRequiredService<DailyJob>().RunAsync();
             });
             return 0;
+        case ["import", var directory]:
+            await RunAsync(async services =>
+            {
+                var result = await services.GetRequiredService<PriceImporter>().RunAsync(directory);
+                Console.WriteLine($"종목 {result.Stocks}개, 시세 {result.Prices}건, 환율 {result.Rates}건을 넣고 예측 {result.Predictions}건을 만들었습니다.");
+            });
+            return 0;
         default:
             Console.Error.WriteLine(Usage);
             return 2;
     }
 }
-catch (ConfigException e)
+catch (Exception e) when (e is ConfigException or ImportException)
 {
     Console.Error.WriteLine(e.Message);
     return 1;

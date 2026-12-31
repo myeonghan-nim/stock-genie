@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using StockGenie.Api.Auth;
 using StockGenie.Api.Data;
 using StockGenie.Api.Http;
+using StockGenie.Api.Import;
 using StockGenie.Api.Jobs;
 using StockGenie.Api.Market;
 using StockGenie.Api.News;
@@ -36,6 +37,7 @@ public static class App
         Tokens.AddTo(services, config, time);
         services.AddSingleton(new SeedData(config.SeedDir));
         services.AddScoped<DailyJob>();
+        services.AddScoped<PriceImporter>();
         services.AddSingleton(provider =>
         {
             var words = provider.GetRequiredService<SeedData>().ReadSentiment();
