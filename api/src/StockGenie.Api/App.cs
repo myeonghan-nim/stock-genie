@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using StockGenie.Api.Data;
 using StockGenie.Api.Http;
+using StockGenie.Api.Jobs;
+using StockGenie.Api.Market;
 
 namespace StockGenie.Api;
 
@@ -19,6 +21,8 @@ public static class App
         services.AddSingleton(config);
         services.AddSingleton(time ?? TimeProvider.System);
         services.AddDbContext<Db>(options => options.UseNpgsql(config.DatabaseConnection));
+        services.AddSingleton(new SeedData(config.SeedDir));
+        services.AddScoped<DailyJob>();
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
         services.ConfigureHttpJsonOptions(options => ConfigureJson(options.SerializerOptions));
 

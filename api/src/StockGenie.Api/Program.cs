@@ -1,19 +1,30 @@
 using Microsoft.EntityFrameworkCore;
 using StockGenie.Api;
 using StockGenie.Api.Data;
+using StockGenie.Api.Jobs;
+using StockGenie.Api.Market;
 
-const string Usage = "Usage: StockGenie.Api serve";
+const string Usage = "Usage: StockGenie.Api serve | seed";
 
 try
 {
     switch (args)
     {
         case ["serve"]:
-            await using (var app = App.Create(Config(needsSecret: true)))
+            await using (var app = App.Create(
+                Config(needsSecret: true),
+                customize: builder => builder.Services.AddHostedService<DailyWorker>()))
             {
-                await MigrateAsync(app);
+                await MigrateAsync(app.Services);
                 await app.RunAsync();
             }
+            return 0;
+        case ["seed"]:
+            await RunAsync(async services =>
+            {
+                await services.GetRequiredService<SeedData>().LoadAsync(services.GetRequiredService<Db>());
+                await services.GetRequiredService<DailyJob>().RunAsync();
+            });
             return 0;
         default:
             Console.Error.WriteLine(Usage);
@@ -29,8 +40,16 @@ catch (ConfigException e)
 static AppConfig Config(bool needsSecret) =>
     AppConfig.FromEnvironment(Environment.GetEnvironmentVariable, needsSecret);
 
-static async Task MigrateAsync(WebApplication app)
+static async Task MigrateAsync(IServiceProvider services)
 {
-    await using var scope = app.Services.CreateAsyncScope();
+    await using var scope = services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<Db>().Database.MigrateAsync();
+}
+
+static async Task RunAsync(Func<IServiceProvider, Task> command)
+{
+    await using var app = App.Create(Config(needsSecret: false));
+    await MigrateAsync(app.Services);
+    await using var scope = app.Services.CreateAsyncScope();
+    await command(scope.ServiceProvider);
 }

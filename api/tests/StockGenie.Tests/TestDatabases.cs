@@ -1,6 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using StockGenie.Api.Data;
+using StockGenie.Api.Jobs;
+using StockGenie.Api.Market;
 
 [assembly: AssemblyFixture(typeof(StockGenie.Tests.TestDatabases))]
 
@@ -18,11 +22,38 @@ public sealed class TestDatabases : IAsyncLifetime
 
     private readonly string _prefix = $"sgt_{Guid.NewGuid():N}"[..16];
     private readonly Lazy<Task<string>> _empty;
+    private readonly Lazy<Task<string>> _seeded;
     private int _count;
 
-    public TestDatabases() => _empty = new(() => TemplateAsync("empty", _ => Task.CompletedTask));
+    public TestDatabases()
+    {
+        _empty = new(() => TemplateAsync("empty", _ => Task.CompletedTask));
+        _seeded = new(() => TemplateAsync("seeded", async connection =>
+        {
+            await SeedAsync(connection);
+            await RunJobAsync(connection, TestApp.Now);
+        }));
+    }
 
     public async Task<string> CreateEmptyAsync() => await CopyAsync(await _empty.Value);
+
+    /// <summary>All virtual stocks with prices and predictions up to <see cref="TestApp.Now"/>.</summary>
+    public async Task<string> CreateSeededAsync() => await CopyAsync(await _seeded.Value);
+
+    public static SeedData Seed { get; } = new(Path.Combine(AppContext.BaseDirectory, "seed"));
+
+    public static async Task SeedAsync(string connection)
+    {
+        await using var db = Open(connection);
+        await Seed.LoadAsync(db);
+    }
+
+    public static async Task RunJobAsync(string connection, DateTimeOffset now)
+    {
+        await using var db = Open(connection);
+        await new DailyJob(db, Seed, new FakeTimeProvider(now), NullLogger<DailyJob>.Instance)
+            .RunAsync(TestContext.Current.CancellationToken);
+    }
 
     private async Task<string> TemplateAsync(string name, Func<string, Task> fill)
     {
