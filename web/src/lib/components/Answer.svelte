@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { money, price, type Currency } from '#lib/format.js'
+  import { forPair, type Currency } from '#lib/format.js'
 
   type Props = { predicted: number; close: number; direction: 'up' | 'down' | 'flat' | null; currency: Currency }
   let { predicted, close, direction, currency }: Props = $props()
 
   const words = { up: '보다 ▲ 오른다', down: '보다 ▼ 내린다', flat: ' 그대로라' }
-  // Rounded alike, two different prices would contradict the direction below them.
-  const show = $derived(predicted !== close && money(predicted, currency) === money(close, currency) ? price : money)
+  const show = $derived(forPair(predicted, close, currency))
 </script>
 
 <!-- The answer box of an exam paper, filled in with a pen. -->

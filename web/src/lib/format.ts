@@ -16,6 +16,10 @@ export const money = (value: number, currency: Currency) =>
 export const price = (value: number, currency: Currency) =>
   currency === 'KRW' ? `${exactWon.format(value)}원` : exactDollar.format(value)
 
+/** How to write a price next to another one: rounded alike, two different prices would contradict the direction shown with them. */
+export const forPair = (one: number, other: number, currency: Currency) =>
+  one !== other && money(one, currency) === money(other, currency) ? price : money
+
 /** For amounts too long to read digit by digit, such as a market value. */
 export const largeMoney = (value: number, currency: Currency) =>
   currency === 'KRW' ? `${compact.format(value)}원` : `${compact.format(value)}달러`

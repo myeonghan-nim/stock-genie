@@ -3,7 +3,7 @@
   import Errors from '#lib/components/Errors.svelte'
   import Marks from '#lib/components/Marks.svelte'
   import Score from '#lib/components/Score.svelte'
-  import { change, money, shortDate } from '#lib/format.js'
+  import { change, forPair, money, shortDate } from '#lib/format.js'
   import type { PageProps } from './$types'
 
   let { data }: PageProps = $props()
@@ -70,7 +70,7 @@
           </td>
           <td class="number predicted">
             {#if stock.predicted_close !== null && stock.direction}
-              {money(stock.predicted_close, currency)}
+              {forPair(stock.predicted_close, stock.close, currency)(stock.predicted_close, currency)}
               <small>{words[stock.direction]}</small>
             {:else}
               <span class="note">시세가 60일보다 짧음</span>
