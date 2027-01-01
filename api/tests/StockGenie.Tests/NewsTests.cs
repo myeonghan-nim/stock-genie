@@ -88,4 +88,16 @@ public sealed class NewsTests(TestDatabases databases)
 
         (await app.GetAsync($"/news{query}")).IsError(422, "validation");
     }
+
+    [Fact]
+    public async Task A_refused_search_reads_as_a_sentence()
+    {
+        await using var app = await TestApp.StartAsync(await databases.CreateEmptyAsync());
+
+        var response = await app.GetAsync("/news?query=");
+
+        Assert.Equal(
+            "검색어에는 1자에서 50자까지 적어 주세요.",
+            response.Body.GetProperty("error").GetProperty("message").GetString());
+    }
 }

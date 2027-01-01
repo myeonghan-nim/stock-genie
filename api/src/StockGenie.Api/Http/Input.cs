@@ -14,7 +14,7 @@ public static class Input
         if (text.EnumerateRunes().Any(Rune.IsControl) || text.Contains('\uFFFD'))
             throw ApiException.Invalid($"{label}에 쓸 수 없는 글자가 있습니다.");
         if (text.EnumerateRunes().Count() is var length && (length < 1 || length > max))
-            throw ApiException.Invalid($"{label}은(는) 1자에서 {max}자까지 적어 주세요.");
+            throw ApiException.Invalid($"{label}에는 1자에서 {max}자까지 적어 주세요.");
         return text;
     }
 }

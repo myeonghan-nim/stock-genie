@@ -103,7 +103,7 @@ public sealed class CsvRow(string file, int line, IReadOnlyDictionary<string, in
     public DateOnly Date(string column) =>
         DateOnly.TryParseExact(this[column], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date
-            : throw Error($"{column}은(는) 2026-01-31 모양의 날짜여야 합니다: {this[column]}");
+            : throw Error($"{column}에는 2026-01-31 모양의 날짜를 적어야 합니다: {this[column]}");
 
     public decimal? OptionalNumber(string column, decimal min, decimal max) =>
         this[column].Length == 0 ? null : Number(column, min, max);
@@ -113,9 +113,9 @@ public sealed class CsvRow(string file, int line, IReadOnlyDictionary<string, in
     {
         const NumberStyles Plain = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
         if (!decimal.TryParse(this[column], Plain, CultureInfo.InvariantCulture, out var number))
-            throw Error($"{column}은(는) 쉼표 없는 숫자여야 합니다: {this[column]}");
+            throw Error($"{column}에는 쉼표 없는 숫자를 적어야 합니다: {this[column]}");
         return number >= min && number <= max
             ? Math.Round(number, 8)
-            : throw Error($"{column}은(는) {min}에서 {max}까지여야 합니다: {this[column]}");
+            : throw Error($"{column}에는 {min}에서 {max}까지만 적을 수 있습니다: {this[column]}");
     }
 }

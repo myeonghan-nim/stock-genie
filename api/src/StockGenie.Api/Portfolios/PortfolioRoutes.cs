@@ -253,5 +253,5 @@ public static class PortfolioRoutes
     private static decimal CheckPrice(decimal price, string label) =>
         price is > 0 and <= MaxPrice && decimal.Round(price, 4) == price
             ? price
-            : throw ApiException.Invalid($"{label}은(는) 0보다 크고 10억 이하인 값으로, 소수 넷째 자리까지 적어 주세요.");
+            : throw ApiException.Invalid($"{label}에는 0보다 크고 10억 이하인 값을 소수 넷째 자리까지 적어 주세요.");
 }
