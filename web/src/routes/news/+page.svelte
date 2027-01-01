@@ -43,6 +43,7 @@
         </li>
       {/each}
     </ul>
+    {#if news.total >= 100}<p class="note">최신 뉴스 100건까지만 찾습니다.</p>{/if}
   </section>
 
   <div class="columns">

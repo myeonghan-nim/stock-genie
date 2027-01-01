@@ -38,3 +38,18 @@ test('a login keeps the name while the API is away', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('서버에 연결할 수 없습니다.')
   await expect(page.getByLabel('아이디')).toHaveValue('someone')
 })
+
+test('an address that cannot be read is answered in Korean', async ({ page }) => {
+  const response = await page.goto('/stocks/%E0%A4%A')
+  expect(response?.status()).toBe(400)
+  await expect(page.getByRole('main')).toContainText('받을 수 없는 요청입니다.')
+  await expect(page.getByRole('main')).not.toContainText('Malformed')
+})
+
+test('a search with more news than are shown says so', async ({ page }) => {
+  const note = page.getByText('최신 뉴스 100건까지만 찾습니다.')
+  await page.goto('/news?query=다')
+  await expect(note).toBeVisible()
+  await page.goto('/news?query=반도체')
+  await expect(note).toBeHidden()
+})
